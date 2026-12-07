@@ -1,0 +1,83 @@
+CREATE DATABASE IF NOT EXISTS plantpal
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE plantpal;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(70) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  plants_initialized TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY users_email_unique (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS plants (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(70) NOT NULL,
+  type VARCHAR(70) NOT NULL DEFAULT '',
+  room VARCHAR(40) NOT NULL,
+  emoji VARCHAR(32) NOT NULL DEFAULT '🌿',
+  frequency TINYINT UNSIGNED NOT NULL,
+  last_watered_at DATETIME NOT NULL,
+  health TINYINT UNSIGNED NOT NULL DEFAULT 100,
+  light VARCHAR(100) NOT NULL DEFAULT 'Indirect light',
+  notes TEXT NOT NULL,
+  care TEXT NOT NULL,
+  photo MEDIUMTEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY plants_user_id_index (user_id),
+  CONSTRAINT plants_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT plants_frequency_range CHECK (frequency BETWEEN 1 AND 90),
+  CONSTRAINT plants_health_range CHECK (health BETWEEN 0 AND 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS journal_entries (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  legacy_id VARCHAR(64) NULL,
+  title VARCHAR(70) NOT NULL,
+  plant VARCHAR(70) NOT NULL DEFAULT '',
+  note VARCHAR(500) NOT NULL,
+  entry_date DATETIME NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY journal_user_legacy_unique (user_id, legacy_id),
+  KEY journal_user_date_index (user_id, entry_date),
+  CONSTRAINT journal_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS wishlist_items (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  item_key VARCHAR(150) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  scientific_name VARCHAR(160) NOT NULL DEFAULT '',
+  common_name VARCHAR(150) NOT NULL DEFAULT '',
+  emoji VARCHAR(32) NOT NULL DEFAULT '🌿',
+  light VARCHAR(100) NOT NULL DEFAULT '',
+  water VARCHAR(200) NOT NULL DEFAULT '',
+  frequency TINYINT UNSIGNED NULL,
+  care TEXT NOT NULL,
+  notes TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY wishlist_user_item_unique (user_id, item_key),
+  KEY wishlist_user_created_index (user_id, created_at),
+  CONSTRAINT wishlist_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_data_migrations (
+  user_id BIGINT UNSIGNED NOT NULL,
+  migration_key VARCHAR(40) NOT NULL,
+  completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, migration_key),
+  CONSTRAINT user_data_migrations_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
